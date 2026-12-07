@@ -284,7 +284,7 @@ dependencies = [
 [[package]]
 name = "blake2s_u32"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-airbender?rev=655c856a550d0b71e6cad878f886f37331a873a0#655c856a550d0b71e6cad878f886f37331a873a0"
+source = "git+https://github.com/syscoin/zksync-airbender?rev=4f9464a3252e11c8c7f5cb4e355fff59117492b3#4f9464a3252e11c8c7f5cb4e355fff59117492b3"
 dependencies = [
  "common_constants",
  "unroll",
@@ -323,7 +323,7 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 [[package]]
 name = "common_constants"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-airbender?rev=655c856a550d0b71e6cad878f886f37331a873a0#655c856a550d0b71e6cad878f886f37331a873a0"
+source = "git+https://github.com/syscoin/zksync-airbender?rev=4f9464a3252e11c8c7f5cb4e355fff59117492b3#4f9464a3252e11c8c7f5cb4e355fff59117492b3"
 dependencies = [
  "seq-macro",
 ]
@@ -805,7 +805,7 @@ dependencies = [
 [[package]]
 name = "riscv_common"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-airbender?rev=655c856a550d0b71e6cad878f886f37331a873a0#655c856a550d0b71e6cad878f886f37331a873a0"
+source = "git+https://github.com/syscoin/zksync-airbender?rev=4f9464a3252e11c8c7f5cb4e355fff59117492b3#4f9464a3252e11c8c7f5cb4e355fff59117492b3"
 dependencies = [
  "common_constants",
  "seq-macro",
