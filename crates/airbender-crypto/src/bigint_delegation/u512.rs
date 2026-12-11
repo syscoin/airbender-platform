@@ -10,6 +10,7 @@ pub(super) type U512 = BigInt<8>;
 static ZERO: U256 = U256::zero();
 static ONE: U256 = U256::one();
 
+#[derive(Default)]
 struct ScratchSpace {
     copy_place_0: U512,
     low_word_scratch: U256,
@@ -19,55 +20,6 @@ struct ScratchSpace {
     mul_copy_place_3: U256,
     mul_copy_place_4: U256,
     mul_copy_place_5: U256,
-}
-
-#[cfg(not(test))]
-static mut SCRATCH_SPACE: ScratchSpace = ScratchSpace {
-    copy_place_0: U512::zero(),
-    low_word_scratch: U256::zero(),
-    mul_copy_place_0: U256::zero(),
-    mul_copy_place_1: U256::zero(),
-    mul_copy_place_2: U256::zero(),
-    mul_copy_place_3: U256::zero(),
-    mul_copy_place_4: U256::zero(),
-    mul_copy_place_5: U256::zero(),
-};
-
-#[cfg(test)]
-use std::cell::UnsafeCell;
-
-#[cfg(test)]
-thread_local! {
-    static SCRATCH_SPACE: UnsafeCell<Box<ScratchSpace>> = UnsafeCell::new(Box::new(ScratchSpace {
-        copy_place_0: U512::zero(),
-        low_word_scratch: U256::zero(),
-        mul_copy_place_0: U256::zero(),
-        mul_copy_place_1: U256::zero(),
-        mul_copy_place_2: U256::zero(),
-        mul_copy_place_3: U256::zero(),
-        mul_copy_place_4: U256::zero(),
-        mul_copy_place_5: U256::zero(),
-    }))
-}
-
-#[cfg(test)]
-macro_rules! with_scratch {
-    ($scratch:ident => $($body:tt)*) => {
-        SCRATCH_SPACE.with(|cell| unsafe {
-            let $scratch = &mut **cell.get();
-            $($body)*
-        })
-    };
-}
-
-#[cfg(not(test))]
-macro_rules! with_scratch {
-    ($scratch:ident => $($body:tt)*) => {
-        unsafe {
-            let $scratch = &mut SCRATCH_SPACE;
-            $($body)*
-        }
-    };
 }
 
 pub(super) fn as_low(a: &U512) -> &U256 {
@@ -174,8 +126,8 @@ pub unsafe fn double_mod_assign<T: DelegatedModParams<8>>(a: &mut U512) {
 pub unsafe fn neg_mod_assign<T: DelegatedModParams<8>>(a: &mut U512) {
     let (low, high) = as_low_high_mut(a);
 
-    let is_low_zero = delegation::eq(low, &ZERO) != 0;
-    let is_high_zero = delegation::eq(high, &ZERO) != 0;
+    let is_low_zero = delegation::eq_writable(low, &ZERO) != 0;
+    let is_high_zero = delegation::eq_writable(high, &ZERO) != 0;
 
     if !is_low_zero || !is_high_zero {
         let borrow = u256::sub_and_negate_assign(low, as_low(T::modulus()));

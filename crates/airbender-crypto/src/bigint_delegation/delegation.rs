@@ -1,5 +1,6 @@
 use super::u256::U256;
 use crate::BigIntOps;
+use core::mem::MaybeUninit;
 
 #[cfg(all(target_arch = "riscv32", feature = "bigint_ops"))]
 const CARRY_BIT_IDX: usize = 6;
@@ -30,9 +31,29 @@ pub(super) fn mul_high(a: &mut U256, b: &U256) {
 }
 
 #[inline(always)]
-pub(super) fn eq(a: &U256, b: &U256) -> u32 {
-    let a = a as *const _ as *mut _;
+pub(crate) fn eq(a: &U256, b: &U256) -> u32 {
+    // Even equality writes its unchanged first operand back through the delegation ABI.
+    let mut lhs = MaybeUninit::uninit();
+    eq_writable(copy_into(&mut lhs, a), b)
+}
+
+#[inline(always)]
+pub(super) fn eq_writable(a: &mut U256, b: &U256) -> u32 {
     bigint_op_delegation(a, b, BigIntOps::Eq)
+}
+
+#[inline(always)]
+pub(super) fn copy_into<'a>(dst: &'a mut MaybeUninit<U256>, src: &U256) -> &'a mut U256 {
+    #[cfg(all(target_arch = "riscv32", feature = "bigint_ops"))]
+    {
+        bigint_op_delegation(dst.as_mut_ptr(), src, BigIntOps::MemCpy);
+        // SAFETY: MemCpy initializes every byte of the aligned destination.
+        unsafe { dst.assume_init_mut() }
+    }
+    #[cfg(not(all(target_arch = "riscv32", feature = "bigint_ops")))]
+    {
+        dst.write(*src)
+    }
 }
 
 #[inline(always)]
@@ -108,52 +129,50 @@ pub(crate) fn bigint_op_delegation_with_carry_bit(
 
         use core::ptr::addr_of;
 
-        let (a, b) = (
-            rU256::from_limbs(addr_of!((*a_ptr).0).read()),
-            rU256::from_limbs(addr_of!((*b_ptr).0).read()),
-        );
+        let read_a = || rU256::from_limbs(addr_of!((*a_ptr).0).read());
+        let b = rU256::from_limbs(addr_of!((*b_ptr).0).read());
 
         let carry_or_borrow = rU256::from(carry as u64);
 
         let result;
         let of = match op {
             BigIntOps::Add => {
-                let (t, of0) = a.overflowing_add(b);
+                let (t, of0) = read_a().overflowing_add(b);
                 let (t, of1) = t.overflowing_add(carry_or_borrow);
                 result = t;
 
                 of0 || of1
             }
             BigIntOps::Sub => {
-                let (t, of0) = a.overflowing_sub(b);
+                let (t, of0) = read_a().overflowing_sub(b);
                 let (t, of1) = t.overflowing_sub(carry_or_borrow);
                 result = t;
 
                 of0 || of1
             }
             BigIntOps::SubAndNegate => {
-                let (t, of0) = b.overflowing_sub(a);
+                let (t, of0) = b.overflowing_sub(read_a());
                 let (t, of1) = t.overflowing_sub(carry_or_borrow);
                 result = t;
 
                 of0 || of1
             }
             BigIntOps::MulLow => {
-                let t: rU512 = a.widening_mul(b);
+                let t: rU512 = read_a().widening_mul(b);
                 result = rU256::from_limbs(t.as_limbs()[..4].try_into().unwrap());
 
                 t.as_limbs()[4..].iter().any(|el| *el != 0)
             }
             BigIntOps::MulHigh => {
-                let t: rU512 = a.widening_mul(b);
+                let t: rU512 = read_a().widening_mul(b);
                 result = rU256::from_limbs(t.as_limbs()[4..8].try_into().unwrap());
 
                 false
             }
             BigIntOps::Eq => {
-                result = a;
+                result = read_a();
 
-                a == b
+                result == b
             }
             BigIntOps::MemCpy => {
                 let (t, of) = b.overflowing_add(carry_or_borrow);

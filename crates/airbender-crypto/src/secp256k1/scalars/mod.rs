@@ -60,7 +60,6 @@ impl Scalar {
         self.0.to_be_bytes().into()
     }
 
-    #[cfg(test)]
     pub(crate) fn from_repr(bytes: FieldBytes) -> Self {
         let bytes: [u8; 32] = bytes.into();
         Self(ScalarInner::from_be_bytes(&bytes))
@@ -68,7 +67,8 @@ impl Scalar {
 
     #[inline(always)]
     pub fn from_k256_scalar(s: crate::k256::Scalar) -> Self {
-        Self(ScalarInner::from_k256_scalar(s))
+        // The delegated backend converts these canonical bytes to Montgomery form once.
+        Self::from_repr(s.to_bytes())
     }
 
     pub fn decompose(self) -> (Self, Self) {
@@ -129,11 +129,10 @@ impl proptest::arbitrary::Arbitrary for Scalar {
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         use proptest::prelude::{any, Strategy};
 
-        #[allow(clippy::redundant_closure)]
-        any::<ScalarInner>().prop_map(|inner| Self(inner))
+        any::<ScalarInner>().prop_map(Self).boxed()
     }
 
-    type Strategy = proptest::arbitrary::Mapped<ScalarInner, Self>;
+    type Strategy = proptest::strategy::BoxedStrategy<Self>;
 }
 
 #[cfg(test)]
@@ -190,6 +189,31 @@ impl core::ops::Sub for Scalar {
 }
 
 #[cfg(test)]
+#[test]
+fn rustcrypto_scalar_encoding_round_trips() {
+    use crate::k256::elliptic_curve::ops::Reduce;
+
+    let order_minus_one = crate::k256::U256::from_be_hex(
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364140",
+    );
+    for value in [
+        crate::k256::U256::ZERO,
+        crate::k256::U256::ONE,
+        order_minus_one,
+    ] {
+        let external = <crate::k256::Scalar as Reduce<crate::k256::U256>>::reduce(&value);
+        let native = Scalar::from_k256_scalar(external);
+        assert_eq!(native.to_repr(), external.to_bytes());
+        let delegated =
+            scalar32_delegation::ScalarInner::from_be_bytes(&external.to_bytes().into());
+        assert_eq!(
+            delegated.to_be_bytes(),
+            <[u8; 32]>::from(external.to_bytes())
+        );
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::Scalar;
     use proptest::{prop_assert, prop_assert_eq, proptest};
@@ -229,19 +253,13 @@ mod tests {
             let (r1, r2) = k.decompose();
             let lambda = -Scalar::MINUS_LAMBDA;
 
-            #[cfg(feature = "bigint_ops")]
-            {
-                r1 = Scalar(r1.0.to_representation());
-                r2 = Scalar(r2.0.to_representation());
-            }
-
-            prop_assert_eq!(r1 + r2 * lambda, k);
-
-            #[cfg(feature = "bigint_ops")]
-            {
-                r1 = Scalar(r1.0.to_integer());
-                r2 = Scalar(r2.0.to_integer());
-            }
+            let recomposed = {
+                // Decomposition returns integers for bit extraction. Multiplication uses Montgomery form.
+                #[cfg(feature = "bigint_ops")]
+                let (r1, r2) = (Scalar(r1.0.to_representation()), Scalar(r2.0.to_representation()));
+                r1 + r2 * lambda
+            };
+            prop_assert_eq!(recomposed, k);
 
             let bound = Scalar::from_bytes_unchecked(&[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
             prop_assert!(r1 < bound || -r1 < bound);

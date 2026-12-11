@@ -1,5 +1,14 @@
 use crate::BigInt;
 
+// Squaring calls multiplication while its operand copy is live. Each invocation needs
+// its own aligned scratch, including on a single-threaded guest.
+macro_rules! with_scratch {
+    ($scratch:ident => $body:block) => {{
+        let mut $scratch = ScratchSpace::default();
+        $body
+    }};
+}
+
 pub(crate) mod delegation;
 pub mod u256;
 pub mod u512;
