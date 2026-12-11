@@ -129,11 +129,10 @@ impl proptest::arbitrary::Arbitrary for Scalar {
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         use proptest::prelude::{any, Strategy};
 
-        #[allow(clippy::redundant_closure)]
-        any::<ScalarInner>().prop_map(|inner| Self(inner))
+        any::<ScalarInner>().prop_map(Self).boxed()
     }
 
-    type Strategy = proptest::arbitrary::Mapped<ScalarInner, Self>;
+    type Strategy = proptest::strategy::BoxedStrategy<Self>;
 }
 
 #[cfg(test)]
@@ -254,19 +253,13 @@ mod tests {
             let (r1, r2) = k.decompose();
             let lambda = -Scalar::MINUS_LAMBDA;
 
-            #[cfg(feature = "bigint_ops")]
-            {
-                r1 = Scalar(r1.0.to_representation());
-                r2 = Scalar(r2.0.to_representation());
-            }
-
-            prop_assert_eq!(r1 + r2 * lambda, k);
-
-            #[cfg(feature = "bigint_ops")]
-            {
-                r1 = Scalar(r1.0.to_integer());
-                r2 = Scalar(r2.0.to_integer());
-            }
+            let recomposed = {
+                // Decomposition returns integers for bit extraction. Multiplication uses Montgomery form.
+                #[cfg(feature = "bigint_ops")]
+                let (r1, r2) = (Scalar(r1.0.to_representation()), Scalar(r2.0.to_representation()));
+                r1 + r2 * lambda
+            };
+            prop_assert_eq!(recomposed, k);
 
             let bound = Scalar::from_bytes_unchecked(&[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
             prop_assert!(r1 < bound || -r1 < bound);

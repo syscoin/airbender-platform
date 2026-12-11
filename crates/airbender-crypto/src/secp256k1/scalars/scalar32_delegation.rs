@@ -69,6 +69,11 @@ impl ScalarInner {
         Self(BigInt(words))
     }
 
+    #[cfg(test)]
+    pub(super) fn from_u128(n: u128) -> Self {
+        Self::from_words([n as u64, (n >> 64) as u64, 0, 0]).to_representation()
+    }
+
     pub(super) const fn from_be_bytes_unchecked(bytes: &[u8; 32]) -> Self {
         Self(u256::from_bytes_unchecked(bytes))
     }
@@ -304,7 +309,7 @@ impl proptest::arbitrary::Arbitrary for ScalarInner {
 #[cfg(test)]
 impl PartialEq for ScalarInner {
     fn eq(&self, other: &Self) -> bool {
-        self.eq_impl(other)
+        self.eq_impl(other) || (self.is_zero() && other.is_zero())
     }
 }
 

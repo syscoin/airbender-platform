@@ -333,10 +333,10 @@ impl proptest::arbitrary::Arbitrary for FieldElement {
     fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
         use proptest::prelude::{any, Strategy};
 
-        any::<FieldElementImpl>().prop_map(Self)
+        any::<FieldElementImpl>().prop_map(Self).boxed()
     }
 
-    type Strategy = proptest::arbitrary::Mapped<FieldElementImpl, Self>;
+    type Strategy = proptest::strategy::BoxedStrategy<Self>;
 }
 
 #[cfg(test)]
