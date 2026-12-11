@@ -2,7 +2,9 @@ use super::BigIntOps;
 
 /// # Safety
 ///
-/// Requires pointers to be 32-byte alligned, and point to RAM based allocation of at least 32 byte size
+/// `a` and `b` must point to distinct, 32-byte-aligned, initialized 32-byte
+/// regions in RAM. The first must be exclusively writable even for equality.
+/// The second must be readable for the duration of the operation.
 #[inline(always)]
 pub unsafe fn bigint_op_delegation_raw(a: *mut (), b: *const (), op: BigIntOps) -> u32 {
     crate::bigint_delegation::delegation::bigint_op_delegation_with_carry_bit(
@@ -15,7 +17,9 @@ pub unsafe fn bigint_op_delegation_raw(a: *mut (), b: *const (), op: BigIntOps) 
 
 /// # Safety
 ///
-/// Requires pointers to be 32-byte alligned, and point to RAM based allocation of at least 32 byte size
+/// `a` and `b` must point to distinct, 32-byte-aligned, initialized 32-byte
+/// regions in RAM. The first must be exclusively writable even for equality.
+/// The second must be readable for the duration of the operation.
 #[inline(always)]
 pub unsafe fn bigint_op_delegation_with_carry_bit_raw(
     a: *mut (),

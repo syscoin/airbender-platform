@@ -7,55 +7,12 @@ pub(super) type U256 = BigInt<4>;
 static ONE: U256 = U256::one();
 static ZERO: U256 = U256::zero();
 
+#[derive(Default)]
 struct ScratchSpace {
     copy_place_0: U256,
     copy_place_1: U256,
     copy_place_2: U256,
     copy_place_3: U256,
-    scratch: U256,
-}
-
-#[cfg(not(test))]
-static mut SCRATCH_SPACE: ScratchSpace = ScratchSpace {
-    copy_place_0: U256::zero(),
-    copy_place_1: U256::zero(),
-    copy_place_2: U256::zero(),
-    copy_place_3: U256::zero(),
-    scratch: U256::zero(),
-};
-
-#[cfg(test)]
-use std::cell::UnsafeCell;
-
-#[cfg(test)]
-thread_local! {
-    static SCRATCH_SPACE: UnsafeCell<Box<ScratchSpace>> = UnsafeCell::new(Box::new(ScratchSpace {
-        copy_place_0: U256::zero(),
-        copy_place_1: U256::zero(),
-        copy_place_2: U256::zero(),
-        copy_place_3: U256::zero(),
-        scratch: U256::zero(),
-    }))
-}
-
-#[cfg(test)]
-macro_rules! with_scratch {
-    ($scratch:ident => $($body:tt)*) => {
-        SCRATCH_SPACE.with(|cell| unsafe {
-            let $scratch = &mut **cell.get();
-            $($body)*
-        })
-    };
-}
-
-#[cfg(not(test))]
-macro_rules! with_scratch {
-    ($scratch:ident => $($body:tt)*) => {
-        unsafe {
-            let $scratch = &mut SCRATCH_SPACE;
-            $($body)*
-        }
-    };
 }
 
 pub const fn from_bytes_unchecked(bytes: &[u8; 32]) -> U256 {
@@ -218,7 +175,6 @@ pub fn is_zero(a: &U256) -> bool {
 }
 
 #[inline(always)]
-/// it takes `a` as mutable for the purposes of delegation calls, but doesn't mutate it
 pub fn is_one(a: &U256) -> bool {
     delegation::eq(a, &ONE) != 0
 }

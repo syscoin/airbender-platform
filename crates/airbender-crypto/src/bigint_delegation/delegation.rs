@@ -31,8 +31,9 @@ pub(super) fn mul_high(a: &mut U256, b: &U256) {
 
 #[inline(always)]
 pub(super) fn eq(a: &U256, b: &U256) -> u32 {
-    let a = a as *const _ as *mut _;
-    bigint_op_delegation(a, b, BigIntOps::Eq)
+    // Even equality writes its unchanged first operand back through the delegation ABI.
+    let mut lhs = *a;
+    bigint_op_delegation(&mut lhs, b, BigIntOps::Eq)
 }
 
 #[inline(always)]
