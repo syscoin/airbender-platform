@@ -126,8 +126,8 @@ pub unsafe fn double_mod_assign<T: DelegatedModParams<8>>(a: &mut U512) {
 pub unsafe fn neg_mod_assign<T: DelegatedModParams<8>>(a: &mut U512) {
     let (low, high) = as_low_high_mut(a);
 
-    let is_low_zero = delegation::eq(low, &ZERO) != 0;
-    let is_high_zero = delegation::eq(high, &ZERO) != 0;
+    let is_low_zero = delegation::eq_writable(low, &ZERO) != 0;
+    let is_high_zero = delegation::eq_writable(high, &ZERO) != 0;
 
     if !is_low_zero || !is_high_zero {
         let borrow = u256::sub_and_negate_assign(low, as_low(T::modulus()));
