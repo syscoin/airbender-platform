@@ -69,7 +69,7 @@ impl ScalarInner {
         Self(BigInt(words))
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, feature = "bigint_ops"))]
     pub(super) fn from_u128(n: u128) -> Self {
         Self::from_words([n as u64, (n >> 64) as u64, 0, 0]).to_representation()
     }
