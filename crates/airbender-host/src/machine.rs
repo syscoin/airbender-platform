@@ -166,6 +166,19 @@ mod tests {
     }
 
     #[test]
+    fn sha256_group4_is_only_available_to_full_unsigned_guests() {
+        let decode =
+            |profile| TranspilerDecoderConfig::from_profile(profile).preprocess(&[0x7d20_1073])[0];
+        let sha = decode(MachineProfile::FullUnsigned);
+        assert_eq!(sha.name, InstructionName::ZicsrDelegation);
+        assert_eq!(sha.imm, 0x7d2);
+        assert_eq!(
+            decode(MachineProfile::Reduced).name,
+            InstructionName::Illegal
+        );
+    }
+
+    #[test]
     fn raw_decoder_accepts_upstream_decoder_configurations() {
         let instructions =
             TranspilerDecoderConfig::unstable_raw::<DebugReducedMachineDecoderConfig>(
