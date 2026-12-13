@@ -15,6 +15,8 @@
 - Real proving through the GKR-based `prover_pipeline` (base, recursion-unrolled and recursion-unified levels; 100-bit security).
 - Cycle-marker utilities for profiling transpiler runs.
 
+The full unsigned runner can replay zkSYS 5757 programs using SHA-256 CSR `0x7d2`. Use the matching Syscoin Airbender worker to prove these programs. The SDK's RC1 prover and verifier support the upstream instruction set and proof format.
+
 ## Features
 
 - `gpu-prover` (default): exposes GPU proving and verification-key generation support.
